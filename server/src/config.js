@@ -2,7 +2,8 @@ require('dotenv').config();
 
 const port = process.env.PORT || 5000;
 const databaseUrl = process.env.DATABASE_URL;
-const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+// רשימה מופרדת בפסיקים - כך שגם ה-Vite הלוקלי וגם דומיין הפרודקשן (Vercel) יכולים להיות מורשים בו-זמנית
+const corsOrigin = (process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map((s) => s.trim());
 const jwtSecret = process.env.JWT_SECRET;
 
 if (!databaseUrl) {
