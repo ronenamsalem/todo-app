@@ -1,0 +1,86 @@
+const express = require('express');
+const { query } = require('../db');
+
+const router = express.Router();
+
+const TASK_COLUMNS = `
+  id, title, notes, priority, completed,
+  due_date AS "dueDate", tags, subtasks,
+  created_at AS "createdAt", updated_at AS "updatedAt"
+`;
+
+// 📌 1. קבלת כל המשימות
+router.get('/', async (req, res) => {
+  try {
+    const { rows } = await query(`SELECT ${TASK_COLUMNS} FROM tasks ORDER BY id DESC`);
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 📌 2. הוספת משימה חדשה
+router.post('/', async (req, res) => {
+  const { title, notes, priority } = req.body;
+  if (!title) {
+    return res.status(400).json({ error: 'כותרת היא שדה חובה' });
+  }
+
+  try {
+    const { rows } = await query(
+      `INSERT INTO tasks (title, notes, priority)
+       VALUES ($1, $2, $3)
+       RETURNING ${TASK_COLUMNS}`,
+      [title, notes || '', priority || 'medium']
+    );
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 📌 3. עדכון משימה (סטטוס, כותרת, הערות, עדיפות)
+router.put('/:id', async (req, res) => {
+  const { id } = req.params;
+  const { title, notes, priority, completed } = req.body;
+
+  try {
+    const { rows: existingRows } = await query('SELECT * FROM tasks WHERE id = $1', [id]);
+    const existingTask = existingRows[0];
+    if (!existingTask) {
+      return res.status(404).json({ error: 'משימה לא נמצאה' });
+    }
+
+    const updatedTitle = title !== undefined ? title : existingTask.title;
+    const updatedNotes = notes !== undefined ? notes : existingTask.notes;
+    const updatedPriority = priority !== undefined ? priority : existingTask.priority;
+    const updatedCompleted = completed !== undefined ? completed : existingTask.completed;
+
+    const { rows } = await query(
+      `UPDATE tasks
+       SET title = $1, notes = $2, priority = $3, completed = $4, updated_at = now()
+       WHERE id = $5
+       RETURNING ${TASK_COLUMNS}`,
+      [updatedTitle, updatedNotes, updatedPriority, updatedCompleted, id]
+    );
+    res.json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// 📌 4. מחיקת משימה
+router.delete('/:id', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const { rowCount } = await query('DELETE FROM tasks WHERE id = $1', [id]);
+    if (rowCount === 0) {
+      return res.status(404).json({ error: 'משימה לא נמצאה' });
+    }
+    res.json({ message: 'המשימה נמחקה בהצלחה', id: Number(id) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+module.exports = router;

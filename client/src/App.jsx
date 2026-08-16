@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 
+const formatDate = (isoString) => (isoString ? new Date(isoString).toLocaleString('he-IL') : '');
+
 function App() {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState('');
@@ -17,7 +19,7 @@ function App() {
   const [editNotes, setEditNotes] = useState('');
   const [editPriority, setEditPriority] = useState('medium');
 
-  const API_URL = 'http://localhost:5000/api/tasks';
+  const API_URL = `${import.meta.env.VITE_API_URL}/tasks`;
 
   useEffect(() => {
     fetchTasks();
@@ -312,8 +314,8 @@ function App() {
                   )}
 
                   <div style={styles.datesContainer}>
-                    <span>📅 נוצר: {task.createdAt}</span>
-                    <span>✏️ עודכן: {task.updatedAt}</span>
+                    <span>📅 נוצר: {formatDate(task.createdAt)}</span>
+                    <span>✏️ עודכן: {formatDate(task.updatedAt)}</span>
                   </div>
                 </>
               )}
