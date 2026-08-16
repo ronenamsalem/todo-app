@@ -50,6 +50,51 @@
   }
 }
 
+/* משתני מצב כהה/בהיר לאפליקציית המשימות - נשלטים ע"י data-theme על ה-html (ראו TasksPage.jsx) */
+:root {
+  --todo-bg: #f8fafc;
+  --todo-surface: #ffffff;
+  --todo-border: #e2e8f0;
+  --todo-border-muted: #cbd5e1;
+  --todo-text: #0f172a;
+  --todo-text-muted: #64748b;
+  --todo-text-subtle: #94a3b8;
+  --todo-accent: #2563eb;
+  --todo-accent-text: #ffffff;
+  --todo-danger: #ef4444;
+  --todo-danger-bg: #fee2e2;
+  --todo-danger-text: #991b1b;
+  --todo-success-bg: #f0fdf4;
+  --todo-success-border: #bbf7d0;
+  --todo-warning-bg: #fef3c7;
+  --todo-warning-text: #92400e;
+  --todo-info-bg: #e0f2fe;
+  --todo-info-text: #075985;
+  --todo-muted-bg: #f1f5f9;
+}
+
+:root[data-theme='dark'] {
+  --todo-bg: #0f172a;
+  --todo-surface: #1e293b;
+  --todo-border: #334155;
+  --todo-border-muted: #475569;
+  --todo-text: #f1f5f9;
+  --todo-text-muted: #94a3b8;
+  --todo-text-subtle: #64748b;
+  --todo-accent: #3b82f6;
+  --todo-accent-text: #ffffff;
+  --todo-danger: #f87171;
+  --todo-danger-bg: #450a0a;
+  --todo-danger-text: #fca5a5;
+  --todo-success-bg: #052e16;
+  --todo-success-border: #166534;
+  --todo-warning-bg: #451a03;
+  --todo-warning-text: #fcd34d;
+  --todo-info-bg: #082f49;
+  --todo-info-text: #7dd3fc;
+  --todo-muted-bg: #1e293b;
+}
+
 body {
   margin: 0;
 }

@@ -1,15 +1,31 @@
 import { styles } from '../styles';
 
-function FilterBar({ searchQuery, onSearchChange, statusFilter, onStatusChange, priorityFilter, onPriorityChange }) {
+function FilterBar({
+  searchQuery,
+  onSearchChange,
+  statusFilter,
+  onStatusChange,
+  priorityFilter,
+  onPriorityChange,
+  sortBy,
+  onSortChange,
+  darkMode,
+  onToggleDarkMode,
+}) {
   return (
     <div style={styles.controlsBar}>
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="🔍 חפש משימה..."
-        style={styles.searchInput}
-      />
+      <div style={styles.searchRow}>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder="🔍 חפש משימה..."
+          style={styles.searchInput}
+        />
+        <button onClick={onToggleDarkMode} style={styles.darkModeBtn} title="החלפת מצב תצוגה">
+          {darkMode ? '☀️' : '🌙'}
+        </button>
+      </div>
 
       <div style={styles.filtersRow}>
         <div style={styles.filterButtons}>
@@ -38,6 +54,13 @@ function FilterBar({ searchQuery, onSearchChange, statusFilter, onStatusChange, 
           <option value="high">עדיפות גבוהה 🔴</option>
           <option value="medium">עדיפות בינונית 🟡</option>
           <option value="low">עדיפות נמוכה 🔵</option>
+        </select>
+
+        <select value={sortBy} onChange={(e) => onSortChange(e.target.value)} style={styles.priorityFilterSelect}>
+          <option value="newest">מיון: חדש ביותר</option>
+          <option value="dueDate">מיון: תאריך יעד</option>
+          <option value="priority">מיון: עדיפות</option>
+          <option value="alphabetical">מיון: א-ב</option>
         </select>
       </div>
     </div>

@@ -14,10 +14,17 @@ function TasksPage() {
   const [statusFilter, setStatusFilter] = useState('all'); // all | active | completed
   const [priorityFilter, setPriorityFilter] = useState('all'); // all | high | medium | low
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest'); // newest | dueDate | priority | alphabetical
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
   useEffect(() => {
     fetchTasks();
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
+    localStorage.setItem('darkMode', String(darkMode));
+  }, [darkMode]);
 
   // סנכרון בזמן אמת - חדר לפי משתמש בצד השרת מבטיח שרק המכשירים שלנו יקבלו את זה
   useEffect(() => {
@@ -109,6 +116,23 @@ function TasksPage() {
     return matchesSearch;
   });
 
+  const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
+  const sortedTasks = [...filteredTasks].sort((a, b) => {
+    if (sortBy === 'dueDate') {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return a.dueDate.localeCompare(b.dueDate);
+    }
+    if (sortBy === 'priority') {
+      return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+    }
+    if (sortBy === 'alphabetical') {
+      return a.title.localeCompare(b.title, 'he');
+    }
+    return 0; // newest - כבר בסדר הזה מה-DB (id DESC)
+  });
+
   const activeCount = tasks.filter((t) => !t.completed).length;
   const completedCount = tasks.filter((t) => t.completed).length;
 
@@ -138,9 +162,13 @@ function TasksPage() {
         onStatusChange={setStatusFilter}
         priorityFilter={priorityFilter}
         onPriorityChange={setPriorityFilter}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
       />
 
-      <TaskList tasks={filteredTasks} onToggle={toggleComplete} onSave={saveTask} onDelete={deleteTask} />
+      <TaskList tasks={sortedTasks} onToggle={toggleComplete} onSave={saveTask} onDelete={deleteTask} />
     </div>
   );
 }

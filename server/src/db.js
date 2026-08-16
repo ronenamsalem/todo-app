@@ -1,5 +1,9 @@
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
 const { databaseUrl } = require('./config');
+
+// בלי זה, עמודת DATE הייתה חוזרת כ-JS Date object וסובלת מהיסטים של timezone -
+// DATE הוא תאריך "לוח שנה" טהור בלי שעה/אזור, אז משאירים אותו כמחרוזת YYYY-MM-DD גולמית
+types.setTypeParser(1082, (val) => val);
 
 // Render מריץ instance יחיד -> pool קטן מספיק, ו-Neon free tier מגביל חיבורים בכל מקרה
 const pool = new Pool({

@@ -34,17 +34,25 @@ function createTasksRouter(io) {
 
   // 📌 2. הוספת משימה חדשה
   router.post('/', async (req, res) => {
-    const { title, notes, priority } = req.body;
+    const { title, notes, priority, dueDate, tags, subtasks } = req.body;
     if (!title) {
       return res.status(400).json({ error: 'כותרת היא שדה חובה' });
     }
 
     try {
       const { rows } = await query(
-        `INSERT INTO tasks (user_id, title, notes, priority)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO tasks (user_id, title, notes, priority, due_date, tags, subtasks)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING ${TASK_COLUMNS}`,
-        [req.userId, title, notes || '', priority || 'medium']
+        [
+          req.userId,
+          title,
+          notes || '',
+          priority || 'medium',
+          dueDate || null,
+          tags || [],
+          JSON.stringify(subtasks || []),
+        ]
       );
       const task = rows[0];
       broadcast(req, 'created', task);
@@ -57,7 +65,7 @@ function createTasksRouter(io) {
   // 📌 3. עדכון משימה (סטטוס, כותרת, הערות, עדיפות) - רק אם שייכת למשתמש המחובר
   router.put('/:id', async (req, res) => {
     const { id } = req.params;
-    const { title, notes, priority, completed } = req.body;
+    const { title, notes, priority, completed, dueDate, tags, subtasks } = req.body;
 
     try {
       const { rows: existingRows } = await query(
@@ -73,13 +81,27 @@ function createTasksRouter(io) {
       const updatedNotes = notes !== undefined ? notes : existingTask.notes;
       const updatedPriority = priority !== undefined ? priority : existingTask.priority;
       const updatedCompleted = completed !== undefined ? completed : existingTask.completed;
+      const updatedDueDate = dueDate !== undefined ? (dueDate || null) : existingTask.due_date;
+      const updatedTags = tags !== undefined ? tags : existingTask.tags;
+      const updatedSubtasks = subtasks !== undefined ? subtasks : existingTask.subtasks;
 
       const { rows } = await query(
         `UPDATE tasks
-         SET title = $1, notes = $2, priority = $3, completed = $4, updated_at = now()
-         WHERE id = $5 AND user_id = $6
+         SET title = $1, notes = $2, priority = $3, completed = $4,
+             due_date = $5, tags = $6, subtasks = $7, updated_at = now()
+         WHERE id = $8 AND user_id = $9
          RETURNING ${TASK_COLUMNS}`,
-        [updatedTitle, updatedNotes, updatedPriority, updatedCompleted, id, req.userId]
+        [
+          updatedTitle,
+          updatedNotes,
+          updatedPriority,
+          updatedCompleted,
+          updatedDueDate,
+          updatedTags,
+          JSON.stringify(updatedSubtasks),
+          id,
+          req.userId,
+        ]
       );
       const task = rows[0];
       broadcast(req, 'updated', task);
