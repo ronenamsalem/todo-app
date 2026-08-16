@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { styles } from '../styles';
 import SubtaskEditor from './SubtaskEditor';
-
-const formatDate = (isoString) => (isoString ? new Date(isoString).toLocaleString('he-IL') : '');
-const formatDueDate = (dateString) => (dateString ? new Date(dateString).toLocaleDateString('he-IL') : '');
-
-const isOverdue = (task) => {
-  if (!task.dueDate || task.completed) return false;
-  const today = new Date().toISOString().slice(0, 10);
-  return task.dueDate < today;
-};
+import { formatDate, formatDueDate, isOverdue, todayDateString } from '../utils/date';
 
 function TaskCard({ task, onToggle, onSave, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -87,6 +79,9 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
               onChange={(e) => setDraftDueDate(e.target.value)}
               style={{ ...styles.input, flex: 1 }}
             />
+            <button type="button" onClick={() => setDraftDueDate('')} style={styles.clearDateBtn}>
+              נקה
+            </button>
           </div>
           <input
             type="text"

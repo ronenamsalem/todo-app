@@ -6,6 +6,7 @@ import { getClientId } from '../clientId';
 import TaskForm from '../components/TaskForm';
 import FilterBar from '../components/FilterBar';
 import TaskList from '../components/TaskList';
+import TaskTable from '../components/TaskTable';
 import { styles } from '../styles';
 
 function TasksPage() {
@@ -14,8 +15,11 @@ function TasksPage() {
   const [statusFilter, setStatusFilter] = useState('all'); // all | active | completed
   const [priorityFilter, setPriorityFilter] = useState('all'); // all | high | medium | low
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('newest'); // newest | dueDate | priority | alphabetical
+  const [sortBy, setSortBy] = useState('newest'); // newest | dueDate | priority | alphabetical | createdAt | updatedAt
+  const [sortDir, setSortDir] = useState('asc');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
+  const [viewMode, setViewMode] = useState(() => localStorage.getItem('viewMode') || 'cards'); // cards | table
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
 
   useEffect(() => {
     fetchTasks();
@@ -25,6 +29,10 @@ function TasksPage() {
     document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
     localStorage.setItem('darkMode', String(darkMode));
   }, [darkMode]);
+
+  useEffect(() => {
+    localStorage.setItem('viewMode', viewMode);
+  }, [viewMode]);
 
   // סנכרון בזמן אמת - חדר לפי משתמש בצד השרת מבטיח שרק המכשירים שלנו יקבלו את זה
   useEffect(() => {
@@ -93,14 +101,18 @@ function TasksPage() {
     }
   };
 
-  const deleteTask = async (id) => {
-    if (!window.confirm('האם אתה בטוח שברצונך למחוק משימה זו?')) return;
+  const deleteTaskById = async (id) => {
     try {
       await api.del(`/tasks/${id}`);
       setTasks((prev) => prev.filter((t) => t.id !== id));
     } catch (error) {
       console.error('שגיאה במחיקת משימה:', error);
     }
+  };
+
+  const deleteTask = async (id) => {
+    if (!window.confirm('האם אתה בטוח שברצונך למחוק משימה זו?')) return;
+    await deleteTaskById(id);
   };
 
   // 🔍 חישוב משימות מסוננות (לפי סטטוס, עדיפות וטקסט)
@@ -117,7 +129,7 @@ function TasksPage() {
   });
 
   const PRIORITY_ORDER = { high: 0, medium: 1, low: 2 };
-  const sortedTasks = [...filteredTasks].sort((a, b) => {
+  const compareTasks = (a, b) => {
     if (sortBy === 'dueDate') {
       if (!a.dueDate && !b.dueDate) return 0;
       if (!a.dueDate) return 1;
@@ -130,8 +142,51 @@ function TasksPage() {
     if (sortBy === 'alphabetical') {
       return a.title.localeCompare(b.title, 'he');
     }
+    if (sortBy === 'createdAt') {
+      return a.createdAt.localeCompare(b.createdAt);
+    }
+    if (sortBy === 'updatedAt') {
+      return a.updatedAt.localeCompare(b.updatedAt);
+    }
     return 0; // newest - כבר בסדר הזה מה-DB (id DESC)
-  });
+  };
+  const sortedTasks = [...filteredTasks].sort((a, b) => (sortDir === 'asc' ? compareTasks(a, b) : -compareTasks(a, b)));
+
+  // כותרת עמודה בטבלה: לחיצה ראשונה קובעת מיון עולה, לחיצה חוזרת על אותה עמודה מחליפה כיוון
+  const handleSortClick = (field) => {
+    if (sortBy === field) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setSortBy(field);
+      setSortDir('asc');
+    }
+  };
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    setSelectedIds((prev) =>
+      sortedTasks.every((t) => prev.has(t.id)) ? new Set() : new Set(sortedTasks.map((t) => t.id))
+    );
+  };
+
+  const bulkComplete = async () => {
+    await Promise.all([...selectedIds].map((id) => saveTask(id, { completed: true })));
+    setSelectedIds(new Set());
+  };
+
+  const bulkDelete = async () => {
+    if (!window.confirm(`למחוק ${selectedIds.size} משימות נבחרות?`)) return;
+    await Promise.all([...selectedIds].map((id) => deleteTaskById(id)));
+    setSelectedIds(new Set());
+  };
 
   const activeCount = tasks.filter((t) => !t.completed).length;
   const completedCount = tasks.filter((t) => t.completed).length;
@@ -163,12 +218,34 @@ function TasksPage() {
         priorityFilter={priorityFilter}
         onPriorityChange={setPriorityFilter}
         sortBy={sortBy}
-        onSortChange={setSortBy}
+        onSortChange={(field) => {
+          setSortBy(field);
+          setSortDir('asc');
+        }}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
-      <TaskList tasks={sortedTasks} onToggle={toggleComplete} onSave={saveTask} onDelete={deleteTask} />
+      {viewMode === 'table' ? (
+        <TaskTable
+          tasks={sortedTasks}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelect}
+          onToggleSelectAll={toggleSelectAll}
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSortClick={handleSortClick}
+          onToggle={toggleComplete}
+          onSave={saveTask}
+          onDelete={deleteTask}
+          onBulkComplete={bulkComplete}
+          onBulkDelete={bulkDelete}
+        />
+      ) : (
+        <TaskList tasks={sortedTasks} onToggle={toggleComplete} onSave={saveTask} onDelete={deleteTask} />
+      )}
     </div>
   );
 }

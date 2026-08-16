@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { styles } from '../styles';
 import SubtaskEditor from './SubtaskEditor';
+import { todayDateString } from '../utils/date';
 
 function TaskForm({ onAdd }) {
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [priority, setPriority] = useState('medium');
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState(todayDateString);
   const [tagsInput, setTagsInput] = useState('');
   const [subtasks, setSubtasks] = useState([]);
 
@@ -24,7 +25,7 @@ function TaskForm({ onAdd }) {
     setTitle('');
     setNotes('');
     setPriority('medium');
-    setDueDate('');
+    setDueDate(todayDateString());
     setTagsInput('');
     setSubtasks([]);
   };
@@ -54,6 +55,9 @@ function TaskForm({ onAdd }) {
           onChange={(e) => setDueDate(e.target.value)}
           style={{ ...styles.input, flex: 1 }}
         />
+        <button type="button" onClick={() => setDueDate('')} style={styles.clearDateBtn}>
+          נקה
+        </button>
         <input
           type="text"
           value={tagsInput}
