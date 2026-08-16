@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
+import { connectSocket } from '../socket';
+import { getClientId } from '../clientId';
 import TaskForm from '../components/TaskForm';
 import FilterBar from '../components/FilterBar';
 import TaskList from '../components/TaskList';
 import { styles } from '../styles';
 
 function TasksPage() {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all'); // all | active | completed
   const [priorityFilter, setPriorityFilter] = useState('all'); // all | high | medium | low
@@ -16,6 +18,37 @@ function TasksPage() {
   useEffect(() => {
     fetchTasks();
   }, []);
+
+  // סנכרון בזמן אמת - חדר לפי משתמש בצד השרת מבטיח שרק המכשירים שלנו יקבלו את זה
+  useEffect(() => {
+    if (!token) return;
+    const socket = connectSocket(token);
+
+    const handleUpdate = ({ type, task, origin }) => {
+      if (origin === getClientId()) return; // התעלמות מאירוע שהכרטיסייה הזו עצמה יזמה
+
+      if (type === 'created') {
+        setTasks((prev) => (prev.some((t) => t.id === task.id) ? prev : [task, ...prev]));
+      } else if (type === 'updated') {
+        setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)));
+      } else if (type === 'deleted') {
+        setTasks((prev) => prev.filter((t) => t.id !== task.id));
+      }
+    };
+
+    // גם ב-connect ראשוני וגם אחרי ניתוק/reconnect (למשל התעוררות מ"שינה" ב-Render) - מסנכרן מחדש מהשרת
+    const handleConnect = () => {
+      fetchTasks();
+    };
+
+    socket.on('tasks:update', handleUpdate);
+    socket.on('connect', handleConnect);
+
+    return () => {
+      socket.off('tasks:update', handleUpdate);
+      socket.off('connect', handleConnect);
+    };
+  }, [token]);
 
   const fetchTasks = async () => {
     try {

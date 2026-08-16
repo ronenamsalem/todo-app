@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { disconnectSocket } from '../socket';
 
 const AuthContext = createContext(null);
 const API_BASE = import.meta.env.VITE_API_URL;
@@ -46,6 +47,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    disconnectSocket();
     setToken(null);
     setUser(null);
   };
