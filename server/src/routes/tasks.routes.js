@@ -9,10 +9,13 @@ const TASK_COLUMNS = `
   created_at AS "createdAt", updated_at AS "updatedAt"
 `;
 
-// 📌 1. קבלת כל המשימות
+// 📌 1. קבלת כל המשימות של המשתמש המחובר
 router.get('/', async (req, res) => {
   try {
-    const { rows } = await query(`SELECT ${TASK_COLUMNS} FROM tasks ORDER BY id DESC`);
+    const { rows } = await query(
+      `SELECT ${TASK_COLUMNS} FROM tasks WHERE user_id = $1 ORDER BY id DESC`,
+      [req.userId]
+    );
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -28,10 +31,10 @@ router.post('/', async (req, res) => {
 
   try {
     const { rows } = await query(
-      `INSERT INTO tasks (title, notes, priority)
-       VALUES ($1, $2, $3)
+      `INSERT INTO tasks (user_id, title, notes, priority)
+       VALUES ($1, $2, $3, $4)
        RETURNING ${TASK_COLUMNS}`,
-      [title, notes || '', priority || 'medium']
+      [req.userId, title, notes || '', priority || 'medium']
     );
     res.status(201).json(rows[0]);
   } catch (err) {
@@ -39,13 +42,16 @@ router.post('/', async (req, res) => {
   }
 });
 
-// 📌 3. עדכון משימה (סטטוס, כותרת, הערות, עדיפות)
+// 📌 3. עדכון משימה (סטטוס, כותרת, הערות, עדיפות) - רק אם שייכת למשתמש המחובר
 router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { title, notes, priority, completed } = req.body;
 
   try {
-    const { rows: existingRows } = await query('SELECT * FROM tasks WHERE id = $1', [id]);
+    const { rows: existingRows } = await query(
+      'SELECT * FROM tasks WHERE id = $1 AND user_id = $2',
+      [id, req.userId]
+    );
     const existingTask = existingRows[0];
     if (!existingTask) {
       return res.status(404).json({ error: 'משימה לא נמצאה' });
@@ -59,9 +65,9 @@ router.put('/:id', async (req, res) => {
     const { rows } = await query(
       `UPDATE tasks
        SET title = $1, notes = $2, priority = $3, completed = $4, updated_at = now()
-       WHERE id = $5
+       WHERE id = $5 AND user_id = $6
        RETURNING ${TASK_COLUMNS}`,
-      [updatedTitle, updatedNotes, updatedPriority, updatedCompleted, id]
+      [updatedTitle, updatedNotes, updatedPriority, updatedCompleted, id, req.userId]
     );
     res.json(rows[0]);
   } catch (err) {
@@ -69,11 +75,14 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// 📌 4. מחיקת משימה
+// 📌 4. מחיקת משימה - רק אם שייכת למשתמש המחובר
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { rowCount } = await query('DELETE FROM tasks WHERE id = $1', [id]);
+    const { rowCount } = await query(
+      'DELETE FROM tasks WHERE id = $1 AND user_id = $2',
+      [id, req.userId]
+    );
     if (rowCount === 0) {
       return res.status(404).json({ error: 'משימה לא נמצאה' });
     }

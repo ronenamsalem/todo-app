@@ -28,6 +28,9 @@ async function ensureSchema() {
   `);
 
   await query('CREATE INDEX IF NOT EXISTS idx_tasks_user_id ON tasks(user_id)');
+
+  // אוכפים NOT NULL רק עכשיו (שלב האימות) - בטוח כי אין עדיין משימות בלי משתמש
+  await query('ALTER TABLE tasks ALTER COLUMN user_id SET NOT NULL');
 }
 
 module.exports = { ensureSchema };
