@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-ssr
+
+.claude/settings.local.json
+
+.env
+.env.local
+.env.*.local
+
+server/tasks.db
+
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
