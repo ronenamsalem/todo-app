@@ -195,7 +195,7 @@ function TasksPage() {
   const completedCount = tasks.filter((t) => t.completed).length;
 
   return (
-    <div style={styles.container}>
+    <div style={{ ...styles.container, maxWidth: viewMode === 'table' ? '1200px' : '600px' }}>
       <header style={styles.header}>
         <div style={styles.headerTop}>
           <span style={styles.userEmail}>{user?.email}</span>
