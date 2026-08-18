@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { styles } from '../styles';
 import { formatDate, formatDueDate, isOverdue } from '../utils/date';
+import ProgressLog from './ProgressLog';
 
 function TaskTableRow({ task, isSelected, onToggleSelect, onToggle, onSave, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(task.title);
+  const [draftClient, setDraftClient] = useState(task.client || '');
   const [draftPriority, setDraftPriority] = useState(task.priority || 'medium');
   const [draftDueDate, setDraftDueDate] = useState(task.dueDate || '');
 
   const startEditing = () => {
     setDraftTitle(task.title);
+    setDraftClient(task.client || '');
     setDraftPriority(task.priority || 'medium');
     setDraftDueDate(task.dueDate || '');
     setIsEditing(true);
@@ -17,11 +20,22 @@ function TaskTableRow({ task, isSelected, onToggleSelect, onToggle, onSave, onDe
 
   const handleSave = async () => {
     if (!draftTitle.trim()) return;
-    await onSave(task.id, { title: draftTitle, priority: draftPriority, dueDate: draftDueDate || null });
+    await onSave(task.id, {
+      title: draftTitle,
+      client: draftClient.trim() || null,
+      priority: draftPriority,
+      dueDate: draftDueDate || null,
+    });
     setIsEditing(false);
   };
 
-  const rowStyle = isSelected ? { ...styles.td, ...styles.trSelected } : styles.td;
+  const addProgressEntry = (entry) => {
+    onSave(task.id, { progressLog: [...(task.progressLog || []), entry] });
+  };
+
+  const removeProgressEntry = (entryId) => {
+    onSave(task.id, { progressLog: (task.progressLog || []).filter((e) => e.id !== entryId) });
+  };
 
   if (isEditing) {
     return (
@@ -29,6 +43,9 @@ function TaskTableRow({ task, isSelected, onToggleSelect, onToggle, onSave, onDe
         <td style={styles.td}></td>
         <td style={styles.td}>
           <input type="checkbox" checked={task.completed} onChange={() => onToggle(task)} style={styles.checkbox} />
+        </td>
+        <td style={styles.td}>
+          <input type="text" value={draftClient} onChange={(e) => setDraftClient(e.target.value)} style={styles.input} />
         </td>
         <td style={styles.td}>
           <input type="text" value={draftTitle} onChange={(e) => setDraftTitle(e.target.value)} style={styles.input} />
@@ -43,8 +60,10 @@ function TaskTableRow({ task, isSelected, onToggleSelect, onToggle, onSave, onDe
         <td style={styles.td}>
           <input type="date" value={draftDueDate} onChange={(e) => setDraftDueDate(e.target.value)} style={styles.input} />
         </td>
-        <td style={styles.td}>{formatDate(task.createdAt)}</td>
         <td style={styles.td}>{formatDate(task.updatedAt)}</td>
+        <td style={styles.td}>
+          <ProgressLog entries={task.progressLog} onAdd={addProgressEntry} onRemove={removeProgressEntry} />
+        </td>
         <td style={styles.td}>
           <div style={{ display: 'flex', gap: '6px' }}>
             <button onClick={handleSave} style={styles.saveBtn}>
@@ -67,6 +86,7 @@ function TaskTableRow({ task, isSelected, onToggleSelect, onToggle, onSave, onDe
       <td style={styles.td}>
         <input type="checkbox" checked={task.completed} onChange={() => onToggle(task)} style={styles.checkbox} />
       </td>
+      <td style={styles.td}>{task.client || '—'}</td>
       <td
         style={{
           ...styles.td,
@@ -84,8 +104,10 @@ function TaskTableRow({ task, isSelected, onToggleSelect, onToggle, onSave, onDe
       <td style={{ ...styles.td, color: isOverdue(task) ? 'var(--todo-danger)' : styles.td.color }}>
         {formatDueDate(task.dueDate)}
       </td>
-      <td style={styles.td}>{formatDate(task.createdAt)}</td>
       <td style={styles.td}>{formatDate(task.updatedAt)}</td>
+      <td style={styles.td}>
+        <ProgressLog entries={task.progressLog} onAdd={addProgressEntry} onRemove={removeProgressEntry} />
+      </td>
       <td style={styles.td}>
         <div style={{ display: 'flex', gap: '6px' }}>
           <button onClick={startEditing} style={styles.editBtn}>

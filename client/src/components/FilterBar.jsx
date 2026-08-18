@@ -78,6 +78,7 @@ function FilterBar({
           <option value="dueDate">מיון: תאריך יעד</option>
           <option value="priority">מיון: עדיפות</option>
           <option value="alphabetical">מיון: א-ב</option>
+          <option value="client">מיון: לקוח</option>
           <option value="createdAt">מיון: נוצר</option>
           <option value="updatedAt">מיון: עודכן</option>
         </select>

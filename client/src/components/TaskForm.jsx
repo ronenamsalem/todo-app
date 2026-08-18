@@ -5,7 +5,7 @@ import { todayDateString } from '../utils/date';
 
 function TaskForm({ onAdd }) {
   const [title, setTitle] = useState('');
-  const [notes, setNotes] = useState('');
+  const [client, setClient] = useState('');
   const [priority, setPriority] = useState('medium');
   const [dueDate, setDueDate] = useState(todayDateString);
   const [tagsInput, setTagsInput] = useState('');
@@ -20,10 +20,10 @@ function TaskForm({ onAdd }) {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    await onAdd({ title, notes, priority, dueDate: dueDate || null, tags, subtasks });
+    await onAdd({ title, client: client.trim() || null, priority, dueDate: dueDate || null, tags, subtasks });
 
     setTitle('');
-    setNotes('');
+    setClient('');
     setPriority('medium');
     setDueDate(todayDateString());
     setTagsInput('');
@@ -35,9 +35,16 @@ function TaskForm({ onAdd }) {
       <div style={styles.inputRow}>
         <input
           type="text"
+          value={client}
+          onChange={(e) => setClient(e.target.value)}
+          placeholder="לקוח (אופציונלי)..."
+          style={{ ...styles.input, flex: 1 }}
+        />
+        <input
+          type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="כותרת המשימה..."
+          placeholder="נושא המשימה..."
           style={{ ...styles.input, flex: 2 }}
           required
         />
@@ -66,14 +73,6 @@ function TaskForm({ onAdd }) {
           style={{ ...styles.input, flex: 2 }}
         />
       </div>
-
-      <textarea
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        placeholder="הערות / פירוט (אופציונלי)..."
-        style={styles.textarea}
-        rows={2}
-      />
 
       <SubtaskEditor subtasks={subtasks} onChange={setSubtasks} />
 

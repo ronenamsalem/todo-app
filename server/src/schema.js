@@ -31,6 +31,24 @@ async function ensureSchema() {
 
   // אוכפים NOT NULL רק עכשיו (שלב האימות) - בטוח כי אין עדיין משימות בלי משתמש
   await query('ALTER TABLE tasks ALTER COLUMN user_id SET NOT NULL');
+
+  // מסמן אם וכתי נשלחה תזכורת אימייל עבור המשימה - מונע שליחה כפולה (שלב התזכורות)
+  await query('ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMPTZ');
+
+  // client: שם הלקוח שהמשימה שייכת אליו (טקסט חופשי)
+  await query('ALTER TABLE tasks ADD COLUMN IF NOT EXISTS client TEXT');
+
+  // progress_log מחליף את notes הישן: יומן עדכונים מתוארך במקום שדה טקסט יחיד שנדרס
+  await query("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS progress_log JSONB NOT NULL DEFAULT '[]'");
+
+  // מיגרציה חד-פעמית ואידמפוטנטית: משימות ישנות עם notes שעדיין לא הועברו הופכות לרשומת יומן ראשונה
+  await query(`
+    UPDATE tasks
+    SET progress_log = jsonb_build_array(
+      jsonb_build_object('id', 'legacy', 'date', to_char(created_at, 'YYYY-MM-DD'), 'text', notes)
+    )
+    WHERE jsonb_array_length(progress_log) = 0 AND notes IS NOT NULL AND notes <> ''
+  `);
 }
 
 module.exports = { ensureSchema };

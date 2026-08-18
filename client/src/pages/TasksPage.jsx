@@ -123,7 +123,7 @@ function TasksPage() {
 
     const matchesSearch =
       task.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (task.notes && task.notes.toLowerCase().includes(searchQuery.toLowerCase()));
+      (task.client && task.client.toLowerCase().includes(searchQuery.toLowerCase()));
 
     return matchesSearch;
   });
@@ -144,6 +144,9 @@ function TasksPage() {
     }
     if (sortBy === 'createdAt') {
       return a.createdAt.localeCompare(b.createdAt);
+    }
+    if (sortBy === 'client') {
+      return (a.client || '').localeCompare(b.client || '', 'he');
     }
     if (sortBy === 'updatedAt') {
       return a.updatedAt.localeCompare(b.updatedAt);

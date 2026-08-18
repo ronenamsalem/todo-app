@@ -2,10 +2,10 @@ import TaskTableRow from './TaskTableRow';
 import { styles } from '../styles';
 
 const COLUMNS = [
-  { field: 'alphabetical', label: 'כותרת' },
+  { field: 'client', label: 'לקוח' },
+  { field: 'alphabetical', label: 'נושא' },
   { field: 'priority', label: 'עדיפות' },
   { field: 'dueDate', label: 'תאריך יעד' },
-  { field: 'createdAt', label: 'נוצר' },
   { field: 'updatedAt', label: 'עודכן' },
 ];
 
@@ -43,6 +43,7 @@ function TaskTable({
       {tasks.length === 0 ? (
         <p style={styles.emptyState}>לא נמצאו משימות מתאימות 🎈</p>
       ) : (
+        <div style={styles.tableWrapper}>
         <table style={styles.table}>
           <thead>
             <tr>
@@ -56,6 +57,7 @@ function TaskTable({
                   {sortIndicator(col.field)}
                 </th>
               ))}
+              <th style={styles.th}>הערות / התקדמות</th>
               <th style={styles.th}>פעולות</th>
             </tr>
           </thead>
@@ -73,6 +75,7 @@ function TaskTable({
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   );

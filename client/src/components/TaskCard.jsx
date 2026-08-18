@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { styles } from '../styles';
 import SubtaskEditor from './SubtaskEditor';
-import { formatDate, formatDueDate, isOverdue, todayDateString } from '../utils/date';
+import ProgressLog from './ProgressLog';
+import { formatDate, formatDueDate, isOverdue } from '../utils/date';
 
 function TaskCard({ task, onToggle, onSave, onDelete }) {
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(task.title);
-  const [draftNotes, setDraftNotes] = useState(task.notes || '');
+  const [draftClient, setDraftClient] = useState(task.client || '');
   const [draftPriority, setDraftPriority] = useState(task.priority || 'medium');
   const [draftDueDate, setDraftDueDate] = useState(task.dueDate || '');
   const [draftTagsInput, setDraftTagsInput] = useState((task.tags || []).join(', '));
@@ -14,7 +15,7 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
 
   const startEditing = () => {
     setDraftTitle(task.title);
-    setDraftNotes(task.notes || '');
+    setDraftClient(task.client || '');
     setDraftPriority(task.priority || 'medium');
     setDraftDueDate(task.dueDate || '');
     setDraftTagsInput((task.tags || []).join(', '));
@@ -31,7 +32,7 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
 
     await onSave(task.id, {
       title: draftTitle,
-      notes: draftNotes,
+      client: draftClient.trim() || null,
       priority: draftPriority,
       dueDate: draftDueDate || null,
       tags,
@@ -48,6 +49,14 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
     onSave(task.id, { subtasks: updated });
   };
 
+  const addProgressEntry = (entry) => {
+    onSave(task.id, { progressLog: [...(task.progressLog || []), entry] });
+  };
+
+  const removeProgressEntry = (entryId) => {
+    onSave(task.id, { progressLog: (task.progressLog || []).filter((e) => e.id !== entryId) });
+  };
+
   const completedSubtasks = (task.subtasks || []).filter((s) => s.completed).length;
   const totalSubtasks = (task.subtasks || []).length;
 
@@ -61,6 +70,13 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
     >
       {isEditing ? (
         <div style={styles.editContainer}>
+          <input
+            type="text"
+            value={draftClient}
+            onChange={(e) => setDraftClient(e.target.value)}
+            placeholder="לקוח (אופציונלי)..."
+            style={styles.input}
+          />
           <input
             type="text"
             value={draftTitle}
@@ -89,12 +105,6 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
             onChange={(e) => setDraftTagsInput(e.target.value)}
             placeholder="תגיות (מופרדות בפסיקים)"
             style={styles.input}
-          />
-          <textarea
-            value={draftNotes}
-            onChange={(e) => setDraftNotes(e.target.value)}
-            style={styles.textarea}
-            rows={2}
           />
           <SubtaskEditor subtasks={draftSubtasks} onChange={setDraftSubtasks} />
           <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
@@ -140,6 +150,8 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
             </div>
           </div>
 
+          {task.client && <p style={styles.dueDateText}>👤 לקוח: {task.client}</p>}
+
           {task.tags && task.tags.length > 0 && (
             <div style={styles.tagsRow}>
               {task.tags.map((tag) => (
@@ -176,11 +188,9 @@ function TaskCard({ task, onToggle, onSave, onDelete }) {
             </div>
           )}
 
-          {task.notes && (
-            <p style={{ ...styles.taskNotes, textDecoration: task.completed ? 'line-through' : 'none' }}>
-              {task.notes}
-            </p>
-          )}
+          <div style={{ marginTop: '8px', marginRight: '28px' }}>
+            <ProgressLog entries={task.progressLog} onAdd={addProgressEntry} onRemove={removeProgressEntry} />
+          </div>
 
           <div style={styles.datesContainer}>
             <span>📅 נוצר: {formatDate(task.createdAt)}</span>

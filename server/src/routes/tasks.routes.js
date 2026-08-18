@@ -2,8 +2,8 @@ const express = require('express');
 const { query } = require('../db');
 
 const TASK_COLUMNS = `
-  id, title, notes, priority, completed,
-  due_date AS "dueDate", tags, subtasks,
+  id, title, client, priority, completed,
+  due_date AS "dueDate", tags, subtasks, progress_log AS "progressLog",
   created_at AS "createdAt", updated_at AS "updatedAt"
 `;
 
@@ -34,20 +34,20 @@ function createTasksRouter(io) {
 
   // 📌 2. הוספת משימה חדשה
   router.post('/', async (req, res) => {
-    const { title, notes, priority, dueDate, tags, subtasks } = req.body;
+    const { title, client, priority, dueDate, tags, subtasks } = req.body;
     if (!title) {
       return res.status(400).json({ error: 'כותרת היא שדה חובה' });
     }
 
     try {
       const { rows } = await query(
-        `INSERT INTO tasks (user_id, title, notes, priority, due_date, tags, subtasks)
+        `INSERT INTO tasks (user_id, title, client, priority, due_date, tags, subtasks)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
          RETURNING ${TASK_COLUMNS}`,
         [
           req.userId,
           title,
-          notes || '',
+          client || null,
           priority || 'medium',
           dueDate || null,
           tags || [],
@@ -62,10 +62,10 @@ function createTasksRouter(io) {
     }
   });
 
-  // 📌 3. עדכון משימה (סטטוס, כותרת, הערות, עדיפות) - רק אם שייכת למשתמש המחובר
+  // 📌 3. עדכון משימה (סטטוס, כותרת, לקוח, עדיפות, יומן התקדמות...) - רק אם שייכת למשתמש המחובר
   router.put('/:id', async (req, res) => {
     const { id } = req.params;
-    const { title, notes, priority, completed, dueDate, tags, subtasks } = req.body;
+    const { title, client, priority, completed, dueDate, tags, subtasks, progressLog } = req.body;
 
     try {
       const { rows: existingRows } = await query(
@@ -78,27 +78,34 @@ function createTasksRouter(io) {
       }
 
       const updatedTitle = title !== undefined ? title : existingTask.title;
-      const updatedNotes = notes !== undefined ? notes : existingTask.notes;
+      const updatedClient = client !== undefined ? client : existingTask.client;
       const updatedPriority = priority !== undefined ? priority : existingTask.priority;
       const updatedCompleted = completed !== undefined ? completed : existingTask.completed;
       const updatedDueDate = dueDate !== undefined ? (dueDate || null) : existingTask.due_date;
       const updatedTags = tags !== undefined ? tags : existingTask.tags;
       const updatedSubtasks = subtasks !== undefined ? subtasks : existingTask.subtasks;
+      const updatedProgressLog = progressLog !== undefined ? progressLog : existingTask.progress_log;
+
+      // תאריך יעד השתנה -> מאפסים reminded_at כדי שתזכורת תישלח שוב אם התאריך החדש הוא היום
+      const dueDateChanged = updatedDueDate !== existingTask.due_date;
 
       const { rows } = await query(
         `UPDATE tasks
-         SET title = $1, notes = $2, priority = $3, completed = $4,
-             due_date = $5, tags = $6, subtasks = $7, updated_at = now()
-         WHERE id = $8 AND user_id = $9
+         SET title = $1, client = $2, priority = $3, completed = $4,
+             due_date = $5, tags = $6, subtasks = $7, progress_log = $8, updated_at = now(),
+             reminded_at = CASE WHEN $9 THEN NULL ELSE reminded_at END
+         WHERE id = $10 AND user_id = $11
          RETURNING ${TASK_COLUMNS}`,
         [
           updatedTitle,
-          updatedNotes,
+          updatedClient,
           updatedPriority,
           updatedCompleted,
           updatedDueDate,
           updatedTags,
           JSON.stringify(updatedSubtasks),
+          JSON.stringify(updatedProgressLog),
+          dueDateChanged,
           id,
           req.userId,
         ]
