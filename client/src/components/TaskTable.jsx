@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import TaskTableRow from './TaskTableRow';
 import { styles } from '../styles';
+import { exportToWord } from '../utils/exportWord';
+import { exportToExcel } from '../utils/exportExcel';
 
 const COLUMNS = [
   { field: 'client', label: 'לקוח' },
@@ -25,9 +28,31 @@ function TaskTable({
 }) {
   const allSelected = tasks.length > 0 && tasks.every((t) => selectedIds.has(t.id));
   const sortIndicator = (field) => (sortBy === field ? (sortDir === 'asc' ? ' ▲' : ' ▼') : '');
+  const [isExporting, setIsExporting] = useState(false);
+
+  // מייצא בדיוק את tasks - כלומר בדיוק מה שמסונן/ממויין כרגע בטבלה
+  const handleExport = async (exportFn) => {
+    setIsExporting(true);
+    try {
+      await exportFn(tasks);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <div>
+      {tasks.length > 0 && (
+        <div style={styles.exportBar}>
+          <button onClick={() => handleExport(exportToWord)} disabled={isExporting} style={styles.exportBtn}>
+            📄 ייצוא ל-Word
+          </button>
+          <button onClick={() => handleExport(exportToExcel)} disabled={isExporting} style={styles.exportBtn}>
+            📊 ייצוא ל-Excel
+          </button>
+        </div>
+      )}
+
       {selectedIds.size > 0 && (
         <div style={styles.bulkBar}>
           <span>נבחרו {selectedIds.size}</span>

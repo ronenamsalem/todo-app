@@ -160,6 +160,21 @@ export const styles = {
     cursor: 'pointer',
     fontSize: '13px',
   },
+  exportBar: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '8px',
+    marginBottom: '8px',
+  },
+  exportBtn: {
+    padding: '6px 12px',
+    borderRadius: '6px',
+    border: '1px solid var(--todo-border-muted)',
+    backgroundColor: 'var(--todo-surface)',
+    color: 'var(--todo-text)',
+    cursor: 'pointer',
+    fontSize: '12px',
+  },
   tableWrapper: {
     overflowX: 'auto',
   },
