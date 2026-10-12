@@ -13,6 +13,9 @@ function createApp(io) {
   app.use(cors({ origin: corsOrigin }));
   app.use(express.json());
 
+  // בלי DB - נקודה זולה ל-ping "חימום" לפני ה-cron, כדי ש-Render יספיק להתעורר מ-spin down
+  app.get('/api/health', (req, res) => res.json({ ok: true }));
+
   app.use('/api/auth', authRouter);
   app.use('/api/tasks', requireAuth, createTasksRouter(io));
   // מוגן בסוד משותף בתוך הראוטר עצמו, לא ב-JWT - קורא חיצוני (cron), לא משתמש מחובר
